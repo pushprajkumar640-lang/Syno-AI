@@ -1,0 +1,51 @@
+{
+  "expo": {
+    "name": "SYNO AI",
+    "slug": "syno-ai-voice",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "newArchEnabled": true,
+    "splash": {
+      "backgroundColor": "#060913",
+      "resizeMode": "contain"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.synoai.voiceassistant",
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "SYNO AI needs microphone access to listen to your voice commands and answer questions.",
+        "NSSpeechRecognitionUsageDescription": "SYNO AI uses speech recognition to convert your spoken Hindi, English, or Hinglish into text.",
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "com.synoai.voiceassistant",
+      "adaptiveIcon": {
+        "backgroundColor": "#060913"
+      },
+      "permissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.INTERNET"
+      ]
+    },
+    "plugins": [
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "SYNO AI needs microphone access to hear your questions and detect 'Hey SYNO' while open.",
+          "speechRecognitionPermission": "SYNO AI converts your speech in Hindi, English, or Hinglish into text.",
+          "androidSpeechServicePackages": [
+            "com.google.android.googlequicksearchbox",
+            "com.google.android.tts"
+          ]
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": ""
+      }
+    }
+  }
+}

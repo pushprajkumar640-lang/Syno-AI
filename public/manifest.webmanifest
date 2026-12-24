@@ -1,0 +1,10 @@
+{
+  "name": "SYNO AI",
+  "short_name": "SYNO AI",
+  "description": "Fast real-time intelligent voice assistant supporting Hindi, English, and Hinglish with instant Gemini responses and natural voice playback.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#060913",
+  "theme_color": "#060913",
+  "orientation": "portrait"
+}

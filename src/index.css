@@ -1,0 +1,123 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Outfit", "Noto Sans Devanagari", system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", "Noto Sans Devanagari", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+:root {
+  color-scheme: dark;
+  --canvas: #090b0f;
+  --surface: #11151c;
+  --surface-elevated: #161b24;
+  --border-hairline: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.14);
+  --ink-primary: #f2f5fa;
+  --ink-secondary: #9aa6b8;
+  --ink-muted: #6c788b;
+  --accent: #3b82f6;
+  --accent-soft: #60a5fa;
+  --accent-glow: rgba(59, 130, 246, 0.35);
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  max-width: 100%;
+  height: 100%;
+  height: 100dvh;
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+  background-color: var(--canvas);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  overscroll-behavior-y: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.pb-safe {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+
+/* Custom subtle scrollbars */
+.syno-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.syno-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.syno-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 9999px;
+}
+.syno-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+@keyframes syno-ring-pulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.48;
+  }
+  100% {
+    transform: scale(1.62);
+    opacity: 0;
+  }
+}
+
+@keyframes syno-breathe {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+}
+
+@keyframes syno-think-spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-syno-ring {
+  animation: syno-ring-pulse 1.9s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.animate-syno-ring-delayed {
+  animation: syno-ring-pulse 1.9s cubic-bezier(0.16, 1, 0.3, 1) 0.7s infinite;
+}
+
+.animate-syno-breathe {
+  animation: syno-breathe 3.6s ease-in-out infinite;
+}
+
+.animate-syno-spin {
+  animation: syno-think-spin 1.8s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-syno-ring,
+  .animate-syno-ring-delayed,
+  .animate-syno-breathe,
+  .animate-syno-spin {
+    animation: none !important;
+  }
+}

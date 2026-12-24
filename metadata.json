@@ -1,0 +1,6 @@
+{
+  "name": "SYNO AI",
+  "description": "Fast real-time intelligent voice assistant supporting Hindi, English, and Hinglish with instant streaming Gemini responses and natural voice controls.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
