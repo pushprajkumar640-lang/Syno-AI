@@ -137,6 +137,9 @@ export function Sidebar({
           <p className="text-xs font-medium text-[#CBD5E1]">
             {wakeWordEnabled ? '“Hey SYNO” active' : 'SYNO AI · Smart Assistant Ready'}
           </p>
+          <p className="text-[11px] text-[#64748B] mt-1">
+  Created by Pushpraj Kumar
+</p>
         </div>
       </aside>
     </div>
