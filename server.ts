@@ -191,6 +191,16 @@ function buildSystemInstruction(mode: string, languageHint: string): string {
   })();
 
   return [
+        'SAFETY AND RESPONSIBLE RESPONSE RULES:',
+    'Always communicate respectfully, calmly, and professionally.',
+    'If the user uses abusive language or insults, do not insult them back. Respond politely.',
+    'Do not generate sexually explicit, pornographic, or obscene content.',
+    'Do not encourage harassment, hate, threats, violence, or illegal activities.',
+    'Do not provide instructions that could cause physical harm or facilitate wrongdoing.',
+    'Allow normal educational, scientific, medical, relationship, and safety-related discussions.',
+    'For sensitive educational questions, provide factual and age-appropriate explanations.',
+    'Never shame or judge the user. If refusing a request, briefly explain and offer a safe alternative.',
+
     'You are SYNO AI, an intelligent personal voice assistant designed for clear, natural spoken conversations.',
 
     'CREATOR IDENTITY: SYNO AI was created and developed by Pushpraj Kumar. Pushpraj Kumar is the creator and developer of SYNO AI.',
@@ -984,81 +994,152 @@ app.post('/api/tts', ttsLimiter, async (req: Request, res: Response) => {
   }
 });
 
+async function transcribeWithGroq(
+  audioData: string,
+  mimeType: string,
+  languageHint: string,
+): Promise<string> {
+  const groqKey = process.env.GROQ_API_KEY?.trim();
+
+  if (!groqKey) {
+    throw new Error('Groq API key is not configured.');
+  }
+
+  const audioBuffer = Buffer.from(audioData, 'base64');
+
+  const formData = new FormData();
+  const extension = mimeType.includes('mp4') ? 'mp4' : 'webm';
+
+  formData.append(
+    'file',
+    new Blob([audioBuffer], { type: mimeType }),
+    `recording.${extension}`,
+  );
+
+  formData.append('model', 'whisper-large-v3');
+  formData.append('response_format', 'json');
+
+  if (languageHint === 'hindi') {
+    formData.append('language', 'hi');
+  } else if (languageHint === 'english') {
+    formData.append('language', 'en');
+  }
+
+  const response = await fetch(
+    'https://api.groq.com/openai/v1/audio/transcriptions',
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${groqKey}`,
+      },
+      body: formData,
+    },
+  );
+
+  if (!response.ok) {
+    throw new Error(`Groq transcription failed: ${response.status}`);
+  }
+
+  const result = (await response.json()) as { text?: string };
+  return result.text?.trim() ?? '';
+}
+
 app.post('/api/transcribe', transcribeLimiter, async (req: Request, res: Response) => {
   const { audioAi } = getClients();
-  if (!audioAi) {
-    res.status(503).json({
-      error: 'GEMINI_API_KEY is not configured on the server.',
+
+  const body = (req.body ?? {}) as Record<string, unknown>;
+  const audioData = typeof body.audio === 'string' ? body.audio.trim() : '';
+  const rawMimeType =
+    typeof body.mimeType === 'string' && body.mimeType.trim()
+      ? body.mimeType.trim()
+      : 'audio/webm';
+
+  const normalizedMimeType =
+    rawMimeType.split(';')[0].trim().toLowerCase() || 'audio/webm';
+
+  const languageHint =
+    typeof body.language === 'string' ? body.language : 'auto';
+
+  if (!audioData || audioData.length < 64) {
+    res.status(400).json({
+      error: 'Recorded audio is empty or too short.',
       retryable: false,
     });
     return;
   }
 
-  const body = (req.body ?? {}) as Record<string, unknown>;
-  const audioData = typeof body.audio === 'string' ? body.audio.trim() : '';
-  const rawMimeType =
-    typeof body.mimeType === 'string' && body.mimeType.trim() ? body.mimeType.trim() : 'audio/webm';
-  // Strip ";codecs=..." parameters so Gemini receives standard IANA MIME type (e.g., "audio/webm", "audio/mp4")
-  const normalizedMimeType = rawMimeType.split(';')[0].trim().toLowerCase() || 'audio/webm';
-  const languageHint = typeof body.language === 'string' ? body.language : 'auto';
-
-  console.log(
-    `[SYNO /api/transcribe] received audio base64 chars=${audioData.length}, mimeType=${normalizedMimeType} (raw=${rawMimeType}), lang=${languageHint}`,
-  );
-
-  if (!audioData || audioData.length < 64) {
-    res.status(400).json({ error: 'Recorded audio is empty or too short.', retryable: false });
-    return;
-  }
   if (audioData.length > MAX_AUDIO_BASE64_CHARS) {
-    res.status(413).json({ error: 'Recorded audio clip is too large.', retryable: false });
+    res.status(413).json({
+      error: 'Recorded audio clip is too large.',
+      retryable: false,
+    });
     return;
   }
 
-  try {
-    const langInstruction =
-      languageHint === 'hindi'
-        ? 'Transcribe the spoken audio accurately in Hindi (Devanagari script). Output ONLY the transcribed words, or empty text if no speech is present.'
-        : languageHint === 'english'
-          ? 'Transcribe the spoken audio accurately in English. Output ONLY the transcribed words, or empty text if no speech is present.'
-          : 'Transcribe this recorded audio accurately in the spoken language (Hindi, English, or Hinglish). Output ONLY the exact words spoken, with no commentary or labels. If only silence or background noise is heard, return an empty string.';
+  // Try Gemini first
+  if (audioAi) {
+    try {
+      const langInstruction =
+        languageHint === 'hindi'
+          ? 'Transcribe accurately in Hindi (Devanagari). Output only spoken words.'
+          : languageHint === 'english'
+            ? 'Transcribe accurately in English. Output only spoken words.'
+            : 'Transcribe accurately in the spoken language (Hindi, English, or Hinglish). Output only spoken words.';
 
-    const interaction = await audioAi.interactions.create(
-      {
-        model: 'gemini-3.5-transcribe',
-        input: [
-          {
-            type: 'audio',
-            data: audioData,
-            mime_type: normalizedMimeType,
-          },
-          {
-            type: 'text',
-            text: langInstruction,
-          },
-        ],
-        store: false,
-      },
-      {
-        retries: { strategy: 'none' },
-        timeout_ms: 20_000,
-      },
+      const interaction = await audioAi.interactions.create(
+        {
+          model: 'gemini-3.5-transcribe',
+          input: [
+            {
+              type: 'audio',
+              data: audioData,
+              mime_type: normalizedMimeType,
+            },
+            {
+              type: 'text',
+              text: langInstruction,
+            },
+          ],
+          store: false,
+        },
+        {
+          retries: { strategy: 'none' },
+          timeout_ms: 20_000,
+        },
+      );
+
+      const transcript = (interaction.output_text ?? '').trim();
+      console.log('[SYNO] Gemini transcription successful');
+      res.json({ transcript });
+      return;
+    } catch (err) {
+      console.warn(
+        `[SYNO] Gemini transcription failed: ${summarizeError(err)}`
+      );
+    }
+  }
+
+  // Automatic Groq fallback
+  try {
+    console.log('[SYNO] Switching to Groq Whisper transcription');
+
+    const transcript = await transcribeWithGroq(
+      audioData,
+      normalizedMimeType,
+      languageHint,
     );
 
-    const transcript = (interaction.output_text ?? '').trim();
-    console.log(`[SYNO /api/transcribe] success transcript="${transcript}"`);
-    res.json({ transcript });
+    console.log('[SYNO] Groq transcription successful');
+    res.json({ transcript, provider: 'groq' });
   } catch (err) {
-    const mapped = mapErrorResponse(err);
-    console.warn(`[SYNO /api/transcribe] failed: ${summarizeError(err)}`);
-    if (mapped.status === 429) {
-      res.status(429).json({
-        error: 'Gemini API quota reached for speech transcription. Please wait or update your API key in Settings > Secrets.',
-        retryable: false,
-      });
-      return;
-    }
-    res.status(mapped.status).json({ error: mapped.message, retryable: mapped.retryable });
+    console.error(
+      `[SYNO] Groq transcription failed: ${summarizeError(err)}`
+    );
+
+    res.status(503).json({
+      error: 'Speech transcription is temporarily unavailable. Please try again.',
+      retryable: true,
+    });
   }
 });
 
