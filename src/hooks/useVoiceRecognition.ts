@@ -343,37 +343,49 @@ export function useVoiceRecognition({
   );
 
   const commitTranscript = useCallback(() => {
-    if (submittedRef.current) return;
-    const text = (finalBufferRef.current + ' ' + latestInterimRef.current)
-      .replace(/\s+/g, ' ')
-      .trim();
-    if (!text) return;
-    submittedRef.current = true;
-    shouldBeListeningRef.current = false;
-    clearSilenceTimer();
-    clearListenRestartTimer();
-    setInterimText('');
-    finalBufferRef.current = '';
-    latestInterimRef.current = '';
+  if (submittedRef.current) return;
 
-    if (recognitionRef.current) {
-      const rec = recognitionRef.current;
-      recognitionRef.current = null;
-      rec.onstart = null;
-      rec.onresult = null;
-      rec.onerror = null;
-      rec.onend = null;
-      try {
-        rec.stop();
-      } catch {
-        // ignore
-      }
+  // Submit only confirmed final speech, never interim text
+  const text = finalBufferRef.current
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (!text) {
+    latestInterimRef.current = '';
+    setInterimText('');
+    return;
+  }
+
+  submittedRef.current = true;
+  shouldBeListeningRef.current = false;
+  clearSilenceTimer();
+  clearListenRestartTimer();
+
+  setInterimText('');
+  finalBufferRef.current = '';
+  latestInterimRef.current = '';
+
+  if (recognitionRef.current) {
+    const rec = recognitionRef.current;
+    recognitionRef.current = null;
+    rec.onstart = null;
+    rec.onresult = null;
+    rec.onerror = null;
+    rec.onend = null;
+
+    try {
+      rec.stop();
+    } catch {
+      // ignore
     }
-    stopMeter();
-    setMicPhase('idle');
-    console.log('[SYNO Voice] SpeechRecognition committed transcript:', text);
-    onFinalRef.current(text);
-  }, [clearListenRestartTimer, clearSilenceTimer, stopMeter]);
+  }
+
+  stopMeter();
+  setMicPhase('idle');
+
+  console.log('[SYNO Voice] Confirmed transcript:', text);
+  onFinalRef.current(text);
+}, [clearListenRestartTimer, clearSilenceTimer, stopMeter]);
 
   const startMediaRecorderFallback = useCallback(async () => {
     stopWakeWord();

@@ -677,39 +677,12 @@ export default function App() {
   const stopTts = tts.stop;
   const startMic = recognition.startListening;
 
-  useEffect(() => {
-    if (
-      (voiceSessionActive || prefs.continuousMode || prefs.wakeWordEnabled) &&
-      activeTab === 'voice' &&
-      tts.isSpeaking &&
-      !tts.isPaused
-    ) {
-      startBargeIn(() => {
-        stopTts();
-        clearTimers();
-        // Short tail delay after cutting speaker prevents self-echo pickup
-        autoListenTimerRef.current = window.setTimeout(() => {
-          if (activeTabRef.current === 'voice') {
-            startMic();
-          }
-        }, 120);
-      });
-    } else {
-      stopBargeIn();
-    }
-  }, [
-    activeTab,
-    clearTimers,
-    prefs.continuousMode,
-    prefs.wakeWordEnabled,
-    startBargeIn,
-    startMic,
-    stopBargeIn,
-    stopTts,
-    tts.isPaused,
-    tts.isSpeaking,
-    voiceSessionActive,
-  ]);
+ useEffect(() => {
+  stopBargeIn();
+  return () => {
+    stopBargeIn();
+  };
+}, [stopBargeIn]);
 
   const endVoiceSession = useCallback(
     (banner = 'Voice mode stopped', sayGoodbye = false) => {
