@@ -1,10 +1,27 @@
 {
+  "id": "/",
   "name": "SYNO AI",
-  "short_name": "SYNO AI",
-  "description": "Fast real-time intelligent voice assistant supporting Hindi, English, and Hinglish with instant Gemini responses and natural voice playback.",
+  "short_name": "SYNO",
+  "description": "Your intelligent AI voice assistant.",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
+  "display_override": ["standalone"],
   "background_color": "#060913",
   "theme_color": "#060913",
-  "orientation": "portrait"
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
 }
